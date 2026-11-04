@@ -1,0 +1,27 @@
+# WHITELIST IGNORE EVERYTHING DEFAULT
+* 
+
+# Root repo files
+!.gitignore
+!*.md
+!LICENSE
+!README
+!README.*
+!Makefile
+!CMakeLists.txt
+
+!src/
+!src/**/
+!src/**/.c
+!src/**/.h
+
+# !roms/
+# !roms/**/
+
+# test stuff
+!tests/
+!tests/**/
+!tests/**/.c
+
+# !docker/
+# !docker/**/
