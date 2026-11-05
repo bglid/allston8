@@ -12,16 +12,16 @@
 
 !src/
 !src/**/
-!src/**/.c
-!src/**/.h
+!src/**/*.c
+!src/**/*.h
 
 # !roms/
 # !roms/**/
 
 # test stuff
 !tests/
-!tests/**/
-!tests/**/.c
+!tests/**/*
+!tests/**/*.c
 
 # !docker/
 # !docker/**/
