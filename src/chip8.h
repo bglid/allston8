@@ -33,15 +33,13 @@ const uint8_t font[] = {
 // TODO: pack the struct better for alignment
 typedef struct {
   uint8_t memory[4096];
-  // display_t display;
-  // flatbuffer instead
   uint8_t display[64 * 32];
+  uint8_t variable_register[16];
+  stack_t stack;
   char *program_counter;
   uint16_t i_reg;
-  stack_t stack;
   uint8_t delay_timer;
   uint8_t sound_timer;
-  uint8_t variable_register[16];
 } chip8_t;
 
 #endif // CHIP8_H

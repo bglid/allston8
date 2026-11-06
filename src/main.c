@@ -31,12 +31,21 @@ int main() {
   printf("\n");
 
   printf("STACK TEST\n");
-  uint16_t *pop_test = 0;
-  if (push(&chip8_test.stack, 0x01) == STATUS_OK) {
-    status_t pop_res = pop(&chip8_test.stack, pop_test);
-    if (pop_res == STATUS_OK) {
-      printf("RES of PUSH + POP: %u\n", *pop_test);
+  // TODO: reconsider this stack API
+  // Not sure I like the unit like result for creating the stack
+  // Also maybe the malloc is unecessary for this use-case. But can save stack
+  stack_t *test_stack = NULL;
+  uint16_t pop_test;
+  status_t create_res = create_stack(&test_stack);
+  if (create_res != STATUS_OK) {
+    return 1;
+  }
+  chip8_test.stack = *test_stack;
+  if (push(&chip8_test.stack, 0xBF) == STATUS_OK) {
+    if (pop(&chip8_test.stack, &pop_test) == STATUS_OK) {
+      printf("RES of PUSH + POP: %u\n", pop_test);
     }
   }
+  destroy_stack(test_stack);
   return 0;
 }
