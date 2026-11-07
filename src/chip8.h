@@ -2,6 +2,7 @@
 #define CHIP8_H
 
 #include "stack.h"
+#include "status.h"
 #include <stdint.h>
 
 const uint8_t font[] = {
@@ -23,12 +24,6 @@ const uint8_t font[] = {
     0xF0, 0x80, 0xF0, 0x80, 0x80  // F
 };
 
-// struct for representing the display
-// typedef struct {
-//   uint8_t x[64];
-//   uint8_t y[32];
-// } display_t;
-
 // Main chip8 data structure. Holds required specs for chip8 interpreter
 // TODO: pack the struct better for alignment
 typedef struct {
@@ -41,5 +36,11 @@ typedef struct {
   uint8_t delay_timer;
   uint8_t sound_timer;
 } chip8_t;
+
+// Initializes chip8
+status_t init_chip8(chip8_t *chip8);
+
+// Read instruction PC is pointing at & increment PC by 2
+status_t fetch(chip8_t *chip8, uint16_t *instruction);
 
 #endif // CHIP8_H
