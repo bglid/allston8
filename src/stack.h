@@ -6,6 +6,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+// TODO: Save this for personal API of C - STACK, but simplify for this project
+
 // node struct for stack
 typedef struct stack_node {
   struct stack_node *next;
