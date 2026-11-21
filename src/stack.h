@@ -6,29 +6,15 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// TODO: Save this for personal API of C - STACK, but simplify for this project
-
-// node struct for stack
-typedef struct stack_node {
-  struct stack_node *next;
-  uint16_t value;
-} stack_node_t;
+#define CHIP8_STACK_CAPACITY 16 // 16 entries, well beyond rec of 2
 
 typedef struct stack {
-  size_t size;
-  stack_node_t *head;
+  uint16_t data[CHIP8_STACK_CAPACITY];
+  uint8_t stack_pointer;
 } stack_t;
 
-// Create stacknode
-status_t create_node(stack_node_t **node, uint16_t value);
-// Destroy stacknode
-status_t destroy_node(stack_node_t *node);
-
-// Create stack struct
-status_t create_stack(stack_t **stack);
-
-// Destroy stack struct
-status_t destroy_stack(stack_t *stack);
+// Init stack struct
+status_t init_stack(stack_t *stack);
 
 // Push a value onto the stack
 status_t push(stack_t *stack, uint16_t item);

@@ -7,8 +7,8 @@
 chip8_t init_chip8(void) {
   chip8_t chip8 = {0};
 
-  stack_t *stack;
-  if (create_stack(&stack) != STATUS_OK) {
+  stack_t *stack = {0};
+  if (init_stack(stack) != STATUS_OK) {
     printf("Error in stack init");
     return chip8;
   }
