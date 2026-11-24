@@ -57,7 +57,7 @@ status_t peek(stack_t *stack, uint16_t *out_value) {
   return STATUS_OK;
 }
 
-status_t is_empty(stack_t *stack, uint8_t *out_val) {
+status_t is_empty(stack_t *stack, bool *out_val) {
   if (stack == NULL) {
     return STATUS_ERR_NULL;
   }
@@ -66,9 +66,9 @@ status_t is_empty(stack_t *stack, uint8_t *out_val) {
     return STATUS_ERR_NULL;
   }
   if (stack->stack_pointer > 0) {
-    *out_val = 0;
+    *out_val = false;
     return STATUS_OK;
   }
-  *out_val = 1;
+  *out_val = true;
   return STATUS_OK;
 }

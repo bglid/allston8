@@ -4,23 +4,52 @@
 #include "chip8.h"
 
 static void test_init(void) {
-  stack_t stack = {0};
-  chip8_t chip8 = {0};
+  chip8_t chip8 = init_chip8();
+
+  static_assert(sizeof(chip8.memory) == 4096, "memory must be 4gb");
+  static_assert(sizeof(chip8.display) == (64 * 32), "display must be 64 x 32");
+  static_assert(sizeof(chip8.variable_register) == 16,
+                "var register must be 16 bytes");
+  assert(chip8.program_counter == 0x200);
+  assert(chip8.i_reg == 0);
+  assert(chip8.delay_timer == 0);
+  assert(chip8.sound_timer == 0);
 }
 
 static void test_fetch(void) {
-  //
-  ...
+  uint16_t test_instr = 0;
+  chip8_t test_chip8 = init_chip8();
+  test_chip8.memory[0x200] = 0x00;
+  test_chip8.memory[0x201] = 0xE0;
+  test_chip8.memory[0x202] = 0x1F;
+  test_chip8.memory[0x203] = 0xFF;
+
+  // good fetches
+  status_t res1 = fetch(&test_chip8, &test_instr);
+  assert(res1 == STATUS_OK);
+  assert(test_instr == 0x00E0);
+
+  status_t res2 = fetch(&test_chip8, &test_instr);
+  assert(res2 == STATUS_OK);
+  assert(test_instr == 0x1FFF);
+
+  // bad fetch!
+  status_t bad_res1 = fetch(&test_chip8, NULL);
+  assert(bad_res1 == STATUS_ERR_NULL);
+
+  // pc oob
+  test_chip8.program_counter = 5000;
+  status_t bad_res2 = fetch(&test_chip8, &test_instr);
+  assert(bad_res2 == STATUS_ERR_INVALID);
 }
 
 static void test_decode(void) {
   //
-  ...
 }
 
 int main(void) {
   test_init();
   test_fetch();
-  test_decode();
+  // test_decode();
   return 0;
 }

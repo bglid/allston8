@@ -4,26 +4,22 @@
 #include <stdint.h>
 #include <stdio.h>
 
+// TODO, consider doing a pointer init here too
 chip8_t init_chip8(void) {
   chip8_t chip8 = {0};
 
-  stack_t *stack = {0};
-  if (init_stack(stack) != STATUS_OK) {
+  if (init_stack(&chip8.stack) != STATUS_OK) {
     printf("Error in stack init");
     return chip8;
   }
 
-  chip8.stack = *stack;
+  // only need to explicitly set pc
   chip8.program_counter = 0x200;
-  chip8.i_reg = 0;
-  chip8.delay_timer = 0;
-  chip8.sound_timer = 0;
-
   return chip8;
 }
 
-status_t fetch(chip8_t *chip8, uint16_t *opcode) {
-  if (chip8 == NULL || opcode == NULL) {
+status_t fetch(chip8_t *chip8, uint16_t *output_opcode) {
+  if (chip8 == NULL || output_opcode == NULL) {
     printf("NULL ERR");
     return STATUS_ERR_NULL;
   }
@@ -34,10 +30,10 @@ status_t fetch(chip8_t *chip8, uint16_t *opcode) {
     return STATUS_ERR_INVALID;
   }
 
-  *opcode = (chip8->memory[chip8->program_counter] << 8) |
-            chip8->memory[chip8->program_counter + 1];
+  *output_opcode = (chip8->memory[chip8->program_counter] << 8) |
+                   chip8->memory[chip8->program_counter + 1];
   chip8->program_counter += 2;
-  printf("full instr %x\n-----------\n", *opcode);
+  printf("full instr %x\n-----------\n", *output_opcode);
   return STATUS_OK;
 }
 

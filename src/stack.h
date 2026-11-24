@@ -26,6 +26,6 @@ status_t pop(stack_t *stack, uint16_t *out_value);
 status_t peek(stack_t *stack, uint16_t *out_value);
 
 // Return value of whether the stack is empty or not
-status_t is_empty(stack_t *stack, uint8_t *out_val);
+status_t is_empty(stack_t *stack, bool *out_val);
 
 #endif // SRC_STACK_H_

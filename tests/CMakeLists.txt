@@ -1,4 +1,9 @@
-add_executable(test_stack unit/test_stack.c)
-target_link_libraries(test_stack PRIVATE chip8_core)
+# builds out unit tests following naming convention
+function(add_unit_test name)
+  add_executable(test_${name} unit/test_${name}.c)
+  target_link_libraries(test_${name} PRIVATE chip8_core)
+  add_test(NAME ${name} COMMAND test_${name})
+endfunction()
 
-add_test(NAME stack COMMAND test_stack)
+add_unit_test(stack)
+add_unit_test(chip8)
