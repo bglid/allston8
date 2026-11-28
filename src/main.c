@@ -2,7 +2,6 @@
 #include <stdio.h>
 
 #include "chip8.h"
-#include "stack.h"
 #include "status.h"
 
 int main(int argc, char *argv[]) {
@@ -11,7 +10,8 @@ int main(int argc, char *argv[]) {
   (void)argv;
 
   // test new chip8
-  chip8_t test_chip8 = init_chip8();
+  chip8_t test_chip8;
+  init_chip8(&test_chip8);
   test_chip8.memory[0x200] = 0x00;
   test_chip8.memory[0x201] = 0xE0;
   test_chip8.memory[0x202] = 0x1F;

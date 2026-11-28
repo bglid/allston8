@@ -37,8 +37,8 @@ typedef struct {
   uint8_t sound_timer;
 } chip8_t;
 
-// Initializes chip8 TODO, add config or something
-chip8_t init_chip8(void);
+// Initializes chip8 struct, add config or something
+status_t init_chip8(chip8_t *chip8);
 
 // Read opcode instruction PC is pointing at & increment PC by 2
 status_t fetch(chip8_t *chip8, uint16_t *opcode);

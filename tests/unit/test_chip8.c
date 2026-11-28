@@ -2,23 +2,29 @@
 #include <stdint.h>
 
 #include "chip8.h"
+#include "status.h"
 
 static void test_init(void) {
-  chip8_t chip8 = init_chip8();
+  chip8_t test_chip8;
+  status_t init_res = init_chip8(&test_chip8);
+  assert(init_res == STATUS_OK);
 
-  static_assert(sizeof(chip8.memory) == 4096, "memory must be 4gb");
-  static_assert(sizeof(chip8.display) == (64 * 32), "display must be 64 x 32");
-  static_assert(sizeof(chip8.variable_register) == 16,
+  static_assert(sizeof(test_chip8.memory) == 4096, "memory must be 4gb");
+  static_assert(sizeof(test_chip8.display) == (64 * 32),
+                "display must be 64 x 32");
+  static_assert(sizeof(test_chip8.variable_register) == 16,
                 "var register must be 16 bytes");
-  assert(chip8.program_counter == 0x200);
-  assert(chip8.i_reg == 0);
-  assert(chip8.delay_timer == 0);
-  assert(chip8.sound_timer == 0);
+  assert(test_chip8.program_counter == 0x200);
+  assert(test_chip8.i_reg == 0);
+  assert(test_chip8.delay_timer == 0);
+  assert(test_chip8.sound_timer == 0);
 }
 
 static void test_fetch(void) {
   uint16_t test_instr = 0;
-  chip8_t test_chip8 = init_chip8();
+  chip8_t test_chip8;
+  status_t init_res = init_chip8(&test_chip8);
+  assert(init_res == STATUS_OK);
   test_chip8.memory[0x200] = 0x00;
   test_chip8.memory[0x201] = 0xE0;
   test_chip8.memory[0x202] = 0x1F;

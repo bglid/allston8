@@ -4,18 +4,20 @@
 #include <stdint.h>
 #include <stdio.h>
 
-// TODO, consider doing a pointer init here too
-chip8_t init_chip8(void) {
-  chip8_t chip8 = {0};
+status_t init_chip8(chip8_t *chip8) {
+  if (chip8 == NULL) {
+    return STATUS_ERR_NULL;
+  }
+  *chip8 = (chip8_t){0};
 
-  if (init_stack(&chip8.stack) != STATUS_OK) {
+  if (init_stack(&chip8->stack) != STATUS_OK) {
     printf("Error in stack init");
-    return chip8;
+    return STATUS_ERR_INVALID;
   }
 
   // only need to explicitly set pc
-  chip8.program_counter = 0x200;
-  return chip8;
+  chip8->program_counter = 0x200;
+  return STATUS_OK;
 }
 
 status_t fetch(chip8_t *chip8, uint16_t *output_opcode) {
