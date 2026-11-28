@@ -10,7 +10,7 @@ static void test_init(void) {
   status_t init_res = init_chip8(&test_chip8);
   assert(init_res == STATUS_OK);
 
-  static_assert(sizeof(test_chip8.memory) == 4096, "memory must be 4gb");
+  static_assert(sizeof(test_chip8.memory) == 4096, "memory must be 4kb");
   static_assert(sizeof(test_chip8.display) == (64 * 32),
                 "display must be 64 x 32");
   static_assert(sizeof(test_chip8.variable_register) == 16,
@@ -66,7 +66,7 @@ static void test_clear_screen(void) {
 }
 
 static void test_jump(void) {
-  uint16_t jump1 = 0x1FFF;
+  uint16_t jump1 = 0x1400;
   uint16_t jump2 = 0x1AAA;
   chip8_t test_chip8;
   status_t init_res = init_chip8(&test_chip8);
@@ -74,11 +74,47 @@ static void test_jump(void) {
 
   status_t decode_res1 = decode(&test_chip8, jump1);
   assert(decode_res1 == STATUS_OK);
-  assert(test_chip8.program_counter == 0x0FFF);
+  assert(test_chip8.program_counter == 0x0400);
 
   status_t decode_res2 = decode(&test_chip8, jump2);
   assert(decode_res2 == STATUS_OK);
   assert(test_chip8.program_counter == 0x0AAA);
+}
+
+static void test_subroutine(void) {
+  // testing this out using fetch
+  uint16_t test_instruction = 0x0;
+  chip8_t test_chip8;
+  status_t init_res = init_chip8(&test_chip8);
+  assert(init_res == STATUS_OK);
+  test_chip8.memory[0x200] = 0x14;
+  test_chip8.memory[0x201] = 0x00;
+  test_chip8.memory[0x400] = 0x2B;
+  test_chip8.memory[0x401] = 0xBB;
+  test_chip8.memory[0xBBB] = 0x00;
+  test_chip8.memory[0xBBC] = 0xEE;
+
+  status_t f1 = fetch(&test_chip8, &test_instruction);
+  assert(f1 == STATUS_OK);
+  status_t decode_res1 = decode(&test_chip8, test_instruction);
+  assert(decode_res1 == STATUS_OK);
+  assert(test_chip8.program_counter == 0x0400);
+
+  status_t f2 = fetch(&test_chip8, &test_instruction);
+  assert(f2 == STATUS_OK);
+  status_t decode_res2 = decode(&test_chip8, test_instruction);
+  assert(decode_res2 == STATUS_OK);
+  assert(test_chip8.program_counter == 0x0BBB);
+  uint16_t stack_return_addr;
+  assert(peek(&test_chip8.stack, &stack_return_addr) == STATUS_OK);
+  assert(stack_return_addr == 0x402);
+
+  status_t f3 = fetch(&test_chip8, &test_instruction);
+  assert(f3 == STATUS_OK);
+  status_t decode_res3 = decode(&test_chip8, test_instruction);
+  assert(decode_res3 == STATUS_OK);
+  assert(test_chip8.program_counter == 0x0402);
+  assert(test_chip8.stack.data[test_chip8.stack.stack_pointer] == 0x0);
 }
 
 int main(void) {
@@ -86,5 +122,6 @@ int main(void) {
   test_fetch();
   test_clear_screen();
   test_jump();
+  test_subroutine();
   return 0;
 }

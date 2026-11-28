@@ -53,7 +53,7 @@ status_t peek(stack_t *stack, uint16_t *out_value) {
   if (stack->stack_pointer == 0) {
     return STATUS_ERR_EMPTY;
   }
-  *out_value = stack->data[stack->stack_pointer];
+  *out_value = stack->data[stack->stack_pointer - 1];
   return STATUS_OK;
 }
 
