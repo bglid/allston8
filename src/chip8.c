@@ -2,7 +2,6 @@
 #include "stack.h"
 #include "status.h"
 #include <stdint.h>
-#include <stdio.h>
 #include <string.h>
 
 // decode macros for getting nibbles
@@ -45,19 +44,19 @@ status_t fetch(chip8_t *chip8, uint16_t *output_opcode) {
 }
 
 status_t decode(chip8_t *chip8, uint16_t opcode) {
-  uint8_t nib1 = NIBBLE_1(opcode);
-  uint8_t nib2 = NIBBLE_X(opcode);
-  uint8_t nib3 = NIBBLE_Y(opcode);
-  uint8_t nib4 = NIBBLE_N(opcode);
+  uint8_t nib_1 = NIBBLE_1(opcode);
+  uint8_t nib_x = NIBBLE_X(opcode);
+  uint8_t nib_y = NIBBLE_Y(opcode);
+  uint8_t nib_n = NIBBLE_N(opcode);
   uint8_t nn = NIBBLE_NN(opcode);
   uint16_t nnn = NIBBLE_NNN(opcode);
 
   // TODO(ben) consider a macro for the cases in a diff header
-  switch (nib1) {
+  switch (nib_1) {
   case 0x0:
-    switch (nib3) {
+    switch (nib_y) {
     case 0xE:
-      switch (nib4) {
+      switch (nib_n) {
       // clear screen
       case 0x0:
         memset(chip8->display, 0, sizeof(chip8->display));
@@ -88,6 +87,51 @@ status_t decode(chip8_t *chip8, uint16_t opcode) {
       return STATUS_ERR_INVALID;
     }
     break;
+  // set instruction
+  case 0x6:
+    chip8->variable_register[nib_x] = nn;
+    break;
+  // add instruction
+  case 0x7:
+    chip8->variable_register[nib_x] += nn;
+    break;
+  // set index instruction
+  case 0xA:
+    chip8->i_reg = nnn;
+    break;
+    // DISPLAY instruction
+  case 0xD: {
+    uint8_t x = chip8->variable_register[nib_x] % 64;
+    uint8_t y = chip8->variable_register[nib_y] % 32;
+    chip8->variable_register[0xF] = 0;
+    for (uint8_t row = 0; row < nib_n; row++) {
+      // oob on y-axis check
+      if ((y + row) >= 32) {
+        break;
+      }
+      // mem bounds check
+      if (row + chip8->i_reg >= sizeof(chip8->memory)) {
+        return STATUS_ERR_INVALID;
+      }
+      // gets nth bye of sprite data at mem addr i_reg
+      uint8_t sprite_data = chip8->memory[chip8->i_reg + row];
+      for (uint8_t col = 0; col < 8; col++) {
+        // oob on x-axis check
+        if ((x + col) >= 64) {
+          break;
+        }
+        // current pixel in sprite row
+        if ((sprite_data & (0x80 >> col)) != 0) {
+          // pixel at x y coord.
+          if (chip8->display[x + col + ((y + row) * 64)] == 1) {
+            chip8->variable_register[0xF] = 1;
+          }
+          chip8->display[x + col + ((y + row) * 64)] ^= 1;
+        }
+      }
+    }
+    break;
+  }
   }
 
   return STATUS_OK;

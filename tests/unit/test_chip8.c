@@ -116,6 +116,40 @@ static void test_subroutine(void) {
   assert(test_chip8.program_counter == 0x0402);
   assert(test_chip8.stack.data[test_chip8.stack.stack_pointer] == 0x0);
 }
+static void test_set_add_v(void) {
+  uint16_t test_instruction = 0x0;
+  chip8_t test_chip8;
+  status_t init_res = init_chip8(&test_chip8);
+  assert(init_res == STATUS_OK);
+  test_chip8.memory[0x200] = 0x61;
+  test_chip8.memory[0x201] = 0x00;
+  test_chip8.memory[0x202] = 0x71;
+  test_chip8.memory[0x203] = 0x01;
+
+  status_t f1 = fetch(&test_chip8, &test_instruction);
+  assert(f1 == STATUS_OK);
+  status_t decode_res1 = decode(&test_chip8, test_instruction);
+  assert(decode_res1 == STATUS_OK);
+  assert(test_chip8.variable_register[0x1] == 0x0);
+
+  status_t f2 = fetch(&test_chip8, &test_instruction);
+  assert(f2 == STATUS_OK);
+  status_t decode_res2 = decode(&test_chip8, test_instruction);
+  assert(decode_res2 == STATUS_OK);
+  assert(test_chip8.variable_register[0x1] == 0x1);
+}
+
+// static void test_display(void) {
+//   chip8_t test_chip8;
+//   status_t init_res = init_chip8(&test_chip8);
+//   assert(init_res == STATUS_OK);
+//
+//   // random drawning
+//   test_chip8.i_reg = 0x300;
+//   test_chip8.memory[0x300] = 0xF0;
+//   test_chip8.memory[0x301] = 0x80;
+//   test_chip8.memory[0x302] = 0xE0;
+// }
 
 int main(void) {
   test_init();
@@ -123,5 +157,7 @@ int main(void) {
   test_clear_screen();
   test_jump();
   test_subroutine();
+  test_set_add_v();
+  // test_display();
   return 0;
 }
