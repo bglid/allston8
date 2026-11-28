@@ -10,10 +10,17 @@
 !Makefile
 !CMakeLists.txt
 
+# core chip8 logic
 !src/
 !src/**/
 !src/**/*.c
 !src/**/*.h
+
+# desktop chip8 code
+!desktop/
+!desktop/**/
+!desktop/**/*.c
+!desktop/**/*.h
 
 # !roms/
 # !roms/**/
