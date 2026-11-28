@@ -1,5 +1,6 @@
 #include <assert.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "chip8.h"
 #include "status.h"
@@ -49,13 +50,41 @@ static void test_fetch(void) {
   assert(bad_res2 == STATUS_ERR_INVALID);
 }
 
-static void test_decode(void) {
-  //
+// UNIT TESTS FOR INSTRUCTION DECODES & EXCECUTIONS
+static void test_clear_screen(void) {
+  uint16_t clear_screen = 0x00E0;
+  chip8_t test_chip8;
+  // arbitrarily set screen values for test
+  status_t init_res = init_chip8(&test_chip8);
+  assert(init_res == STATUS_OK);
+  memset(test_chip8.display, 3, sizeof(test_chip8.display));
+
+  status_t decode_res = decode(&test_chip8, clear_screen);
+  uint8_t expected[64 * 32] = {0};
+  assert(decode_res == STATUS_OK);
+  assert(memcmp(test_chip8.display, expected, sizeof(test_chip8.display)) == 0);
+}
+
+static void test_jump(void) {
+  uint16_t jump1 = 0x1FFF;
+  uint16_t jump2 = 0x1AAA;
+  chip8_t test_chip8;
+  status_t init_res = init_chip8(&test_chip8);
+  assert(init_res == STATUS_OK);
+
+  status_t decode_res1 = decode(&test_chip8, jump1);
+  assert(decode_res1 == STATUS_OK);
+  assert(test_chip8.program_counter == 0x0FFF);
+
+  status_t decode_res2 = decode(&test_chip8, jump2);
+  assert(decode_res2 == STATUS_OK);
+  assert(test_chip8.program_counter == 0x0AAA);
 }
 
 int main(void) {
   test_init();
   test_fetch();
-  // test_decode();
+  test_clear_screen();
+  test_jump();
   return 0;
 }

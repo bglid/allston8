@@ -3,6 +3,15 @@
 #include "status.h"
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
+
+// decode macros for getting nibbles
+#define NIBBLE_1(opcode) ((opcode & 0xF000) >> 12)
+#define NIBBLE_X(opcode) ((opcode & 0x0F00) >> 8)
+#define NIBBLE_Y(opcode) ((opcode & 0x00F0) >> 4)
+#define NIBBLE_N(opcode) ((opcode & 0x000F))
+#define NIBBLE_NN(opcode) ((opcode & 0x00FF))
+#define NIBBLE_NNN(opcode) ((opcode & 0x0FFF))
 
 status_t init_chip8(chip8_t *chip8) {
   if (chip8 == NULL) {
@@ -39,16 +48,32 @@ status_t fetch(chip8_t *chip8, uint16_t *output_opcode) {
   return STATUS_OK;
 }
 
-// TODO(ben) consider doing this in macro
 status_t decode(chip8_t *chip8, uint16_t opcode) {
-  uint8_t nib1 = (opcode & 0xF000) >> 12;
-  uint8_t nib2 = (opcode & 0x0F00) >> 8;
-  uint8_t nib3 = (opcode & 0x00F0) >> 4;
-  uint8_t nib4 = (opcode & 0x000F);
+  uint8_t nib1 = NIBBLE_1(opcode);
+  uint8_t nib2 = NIBBLE_X(opcode);
+  uint8_t nib3 = NIBBLE_Y(opcode);
+  uint8_t nib4 = NIBBLE_N(opcode);
 
-  printf("nib1: %x\n", nib1);
-  printf("nib2: %x\n", nib2);
-  printf("nib3: %x\n", nib3);
-  printf("nib4: %x\n", nib4);
+  // TODO(ben) consider a macro for the cases in a diff header
+  switch (nib1) {
+  case 0x0:
+    switch (nib3) {
+    case 0xE:
+      switch (nib4) {
+      // clear screen
+      case 0x0:
+        printf("clear screen\n");
+        memset(chip8->display, 0, sizeof(chip8->display));
+        break;
+      }
+      break;
+    }
+    break;
+  // jump: 1NNN
+  case 0x1:
+    chip8->program_counter = (0x0 << 12) | (nib2 << 8) | (nib3 << 4) | nib4;
+    break;
+  }
+
   return STATUS_OK;
 }
