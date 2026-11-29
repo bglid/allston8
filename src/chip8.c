@@ -15,7 +15,10 @@
 #define NIBBLE_NN(opcode) ((opcode & 0x00FF))
 #define NIBBLE_NNN(opcode) ((opcode & 0x0FFF))
 
-const uint8_t chip8_font[] = {
+#define FONT_BASE_ADDR 0x050
+#define FONT_CHAR_SIZE 5
+
+static const uint8_t chip8_font[] = {
     0xF0, 0x90, 0x90, 0x90, 0xF0, // 0
     0x20, 0x60, 0x20, 0x20, 0x70, // 1
     0xF0, 0x10, 0xF0, 0x80, 0xF0, // 2
@@ -339,8 +342,25 @@ status_t decode(chip8_t *chip8, uint16_t opcode) {
       chip8->i_reg = acc;
       // check for carry flag overflow
       chip8->variable_register[0xF] = (acc > 0xFFF);
-      break;
-    };
+    }; break;
+    // get key
+    // TODO double check + unit tests
+    case 0x0A: {
+      for (uint8_t i = 0; i < 16; i++) {
+        if (chip8->keys[i] == 1) {
+          chip8->variable_register[nib_x] = i;
+          return STATUS_OK;
+        }
+      }
+      // no key pressed, decrement pc
+      chip8->program_counter -= 2;
+    } break;
+
+    // font character
+    case 0x29: {
+      uint8_t font_char = chip8->variable_register[nib_x] & 0x0F;
+      chip8->i_reg = FONT_BASE_ADDR + (font_char * FONT_CHAR_SIZE);
+    } break;
     }
     break;
   }
