@@ -117,11 +117,9 @@ status_t decode(chip8_t *chip8, uint16_t opcode) {
         memset(chip8->display, 0, sizeof(chip8->display));
         break;
       // return from subroutine
-      // TODO(ben) starting with safe, but can do a refactor to direct pop
       case 0xE:
-        uint16_t popped_output;
-        if ((pop(&chip8->stack, &popped_output)) == STATUS_OK) {
-          chip8->program_counter = popped_output;
+        if ((pop(&chip8->stack, &chip8->program_counter)) == STATUS_OK) {
+          break;
         } else {
           return STATUS_ERR_INVALID;
         }
@@ -146,6 +144,24 @@ status_t decode(chip8_t *chip8, uint16_t opcode) {
   // skip if VX == NN
   case 0x3:
     if (chip8->variable_register[nib_x] == nn) {
+      chip8->program_counter += 2;
+    }
+    break;
+  // skip if VX != NN
+  case 0x4:
+    if (chip8->variable_register[nib_x] != nn) {
+      chip8->program_counter += 2;
+    }
+    break;
+  // skip if VX == VY
+  case 0x5:
+    if (chip8->variable_register[nib_x] == chip8->variable_register[nib_y]) {
+      chip8->program_counter += 2;
+    }
+    break;
+  // skip if VX != VY
+  case 0x9:
+    if (chip8->variable_register[nib_x] != chip8->variable_register[nib_y]) {
       chip8->program_counter += 2;
     }
     break;

@@ -59,6 +59,7 @@ int main(int argc, char *argv[]) {
       switch (event.type) {
       case SDL_EVENT_QUIT:
         chip8_running = false;
+        printf("Turning off allston8...\n");
         break;
       case SDL_EVENT_KEY_DOWN:
       case SDL_EVENT_KEY_UP:

@@ -156,10 +156,10 @@ static void test_skip_conditional(void) {
   test_chip8.memory[0x201] = 0x00;
   test_chip8.memory[0x204] = 0x41;
   test_chip8.memory[0x205] = 0x01;
-  test_chip8.memory[0x208] = 0x51;
-  test_chip8.memory[0x209] = 0x10;
-  test_chip8.memory[0x20C] = 0x91;
-  test_chip8.memory[0x20D] = 0x10;
+  test_chip8.memory[0x208] = 0x52;
+  test_chip8.memory[0x209] = 0x30;
+  test_chip8.memory[0x20C] = 0x94;
+  test_chip8.memory[0x20D] = 0x50;
 
   // 0x3 test skip
   test_chip8.variable_register[0x1] = 0x00;
@@ -168,6 +168,32 @@ static void test_skip_conditional(void) {
   assert(ex1 == STATUS_OK);
   assert((test_chip8.program_counter - start_pc) == 4);
   assert(test_chip8.program_counter == 0x204);
+
+  // 0x4, not equal
+  test_chip8.variable_register[0x1] = 0x00;
+  start_pc = test_chip8.program_counter;
+  status_t ex2 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex2 == STATUS_OK);
+  assert((test_chip8.program_counter - start_pc) == 4);
+  assert(test_chip8.program_counter == 0x208);
+
+  // 0x5, x & y equal
+  test_chip8.variable_register[0x2] = 0x01;
+  test_chip8.variable_register[0x3] = 0x01;
+  start_pc = test_chip8.program_counter;
+  status_t ex3 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex3 == STATUS_OK);
+  assert((test_chip8.program_counter - start_pc) == 4);
+  assert(test_chip8.program_counter == 0x20C);
+
+  // 0x9, x != y
+  test_chip8.variable_register[0x4] = 0x02;
+  test_chip8.variable_register[0x5] = 0x01;
+  start_pc = test_chip8.program_counter;
+  status_t ex4 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex4 == STATUS_OK);
+  assert((test_chip8.program_counter - start_pc) == 4);
+  assert(test_chip8.program_counter == 0x210);
 }
 
 int main(void) {
