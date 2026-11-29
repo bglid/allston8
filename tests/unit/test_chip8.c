@@ -7,7 +7,8 @@
 
 chip8_t setup_chip8(void) {
   chip8_t test_chip8;
-  status_t init_res = init_chip8(&test_chip8);
+  config_t test_config = {true};
+  status_t init_res = init_chip8(&test_chip8, &test_config);
   assert(init_res == STATUS_OK);
   return test_chip8;
 }

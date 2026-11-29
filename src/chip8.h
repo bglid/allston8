@@ -5,6 +5,11 @@
 #include "status.h"
 #include <stdint.h>
 
+// config for handling ambiguous instructions
+typedef struct {
+  uint8_t modern_shift;
+} config_t;
+
 // Main chip8 data structure. Holds required specs for chip8 interpreter
 // TODO: pack the struct better for alignment
 typedef struct {
@@ -16,10 +21,11 @@ typedef struct {
   uint16_t i_reg;
   uint8_t delay_timer;
   uint8_t sound_timer;
+  config_t config;
 } chip8_t;
 
 // Initializes chip8 struct, add config or something
-status_t init_chip8(chip8_t *chip8);
+status_t init_chip8(chip8_t *chip8, config_t *config);
 
 // loads rom from file path
 status_t load_rom(chip8_t *chip8, const char *filename);

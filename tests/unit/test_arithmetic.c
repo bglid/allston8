@@ -10,7 +10,8 @@
 // removing some boilerplate
 chip8_t setup_chip8(void) {
   chip8_t test_chip8;
-  status_t init_res = init_chip8(&test_chip8);
+  config_t test_config = {true};
+  status_t init_res = init_chip8(&test_chip8, &test_config);
   assert(init_res == STATUS_OK);
   return test_chip8;
 }
@@ -190,6 +191,84 @@ static void test_subtract7(void) {
   assert(test_chip8.variable_register[0xF] == 0);
 }
 
+static void test_shift_r(void) {
+  uint16_t test_instruction = 0x0;
+  chip8_t test_chip8 = setup_chip8();
+
+  // modern first
+  test_chip8.memory[0x200] = 0x81;
+  test_chip8.memory[0x201] = 0x26;
+
+  test_chip8.variable_register[0x1] = 0x01;
+  test_chip8.variable_register[0x2] = 0x02;
+  test_chip8.variable_register[0xF] = 0x0;
+
+  status_t ex1 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex1 == STATUS_OK);
+  assert(test_chip8.variable_register[0x1] == (0x00));
+  assert(test_chip8.variable_register[0x2] == (0x02));
+
+  assert(test_chip8.variable_register[0xF] == 1);
+
+  // older config
+  test_instruction = 0x0;
+  test_chip8 = setup_chip8();
+  test_chip8.config.modern_shift = false;
+
+  test_chip8.memory[0x200] = 0x81;
+  test_chip8.memory[0x201] = 0x26;
+
+  test_chip8.variable_register[0x1] = 0x03;
+  test_chip8.variable_register[0x2] = 0x02;
+  test_chip8.variable_register[0xF] = 0x1;
+
+  ex1 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex1 == STATUS_OK);
+  assert(test_chip8.variable_register[0x1] == (0x01));
+  assert(test_chip8.variable_register[0x2] == (0x02));
+
+  assert(test_chip8.variable_register[0xF] == 0);
+}
+
+static void test_shift_l(void) {
+  uint16_t test_instruction = 0x0;
+  chip8_t test_chip8 = setup_chip8();
+
+  // modern first
+  test_chip8.memory[0x200] = 0x81;
+  test_chip8.memory[0x201] = 0x2E;
+
+  test_chip8.variable_register[0x1] = 0x03;
+  test_chip8.variable_register[0x2] = 0x02;
+  test_chip8.variable_register[0xF] = 0x1;
+
+  status_t ex1 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex1 == STATUS_OK);
+  assert(test_chip8.variable_register[0x1] == (0x06));
+  assert(test_chip8.variable_register[0x2] == (0x02));
+
+  assert(test_chip8.variable_register[0xF] == 0);
+
+  // older config
+  test_instruction = 0x0;
+  test_chip8 = setup_chip8();
+  test_chip8.config.modern_shift = false;
+
+  test_chip8.memory[0x200] = 0x81;
+  test_chip8.memory[0x201] = 0x2E;
+
+  test_chip8.variable_register[0x1] = 0x03;
+  test_chip8.variable_register[0x2] = 0x81;
+  test_chip8.variable_register[0xF] = 0x0;
+
+  ex1 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex1 == STATUS_OK);
+  assert(test_chip8.variable_register[0x1] == (0x02));
+  assert(test_chip8.variable_register[0x2] == (0x81));
+
+  assert(test_chip8.variable_register[0xF] == 1);
+}
+
 int main(void) {
   test_set();
   test_or();
@@ -198,5 +277,7 @@ int main(void) {
   test_add();
   test_subtract5();
   test_subtract7();
+  test_shift_r();
+  test_shift_l();
   return 0;
 }

@@ -33,8 +33,8 @@ const uint8_t chip8_font[] = {
     0xF0, 0x80, 0xF0, 0x80, 0x80  // F
 };
 
-status_t init_chip8(chip8_t *chip8) {
-  if (chip8 == NULL) {
+status_t init_chip8(chip8_t *chip8, config_t *config) {
+  if (chip8 == NULL || config == NULL) {
     return STATUS_ERR_NULL;
   }
   *chip8 = (chip8_t){0};
@@ -45,6 +45,7 @@ status_t init_chip8(chip8_t *chip8) {
 
   // only need to explicitly set pc
   chip8->program_counter = 0x200;
+  chip8->config = *config;
 
   // setting font
   for (uint8_t i = 0x050; i <= 0x09F; i++) {
@@ -169,6 +170,7 @@ status_t decode(chip8_t *chip8, uint16_t opcode) {
   case 0x7:
     chip8->variable_register[nib_x] += nn;
     break;
+
   // arithmetic instructions
   case 0x8:
     switch (nib_n) {
@@ -208,6 +210,22 @@ status_t decode(chip8_t *chip8, uint16_t opcode) {
 
       chip8->variable_register[nib_x] =
           chip8->variable_register[nib_x] - chip8->variable_register[nib_y];
+      break;
+    }
+    // shift right
+    case 0x6: {
+      uint8_t vx =
+          chip8->variable_register[chip8->config.modern_shift ? nib_x : nib_y];
+      chip8->variable_register[nib_x] = vx >> 1;
+      chip8->variable_register[0xF] = vx & 0x01;
+      break;
+    }
+    // shift left
+    case 0xE: {
+      uint8_t vx =
+          chip8->variable_register[chip8->config.modern_shift ? nib_x : nib_y];
+      chip8->variable_register[nib_x] = vx << 1;
+      chip8->variable_register[0xF] = vx >> 7;
       break;
     }
     // subtract VY - VX

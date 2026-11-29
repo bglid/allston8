@@ -37,9 +37,12 @@ int main(int argc, char *argv[]) {
 
   // init chip8
   chip8_t chip8;
+  // hardcoding config for now
+  config_t config;
+  config.modern_shift = true;
   uint16_t instruction;
   uint16_t pixels[2048];
-  if (init_chip8(&chip8) != STATUS_OK) {
+  if (init_chip8(&chip8, &config) != STATUS_OK) {
     return EXIT_FAILURE;
   }
 
