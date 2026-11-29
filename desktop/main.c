@@ -1,15 +1,23 @@
+#include "chip8.h"
 #include "display.h"
+#include "status.h"
+#include <SDL3/SDL_events.h>
 #include <SDL3/SDL_init.h>
+#include <SDL3/SDL_main.h>
+#include <SDL3/SDL_render.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 
 int main(int argc, char *argv[]) {
-  (void)argc;
-  (void)argv;
+  if (argc < 2) {
+    fprintf(stderr, "must pass in path to rom.ch8\n");
+  }
+
+  printf("Loading rom: %s \n", argv[1]);
 
   // init sdl
-  if (!SDL_Init(SDL_INIT_VIDEO)) {
+  if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO)) {
     SDL_Log("Initialization failed! -> %s\n", SDL_GetError());
     SDL_Quit();
     return EXIT_FAILURE;
@@ -24,9 +32,39 @@ int main(int argc, char *argv[]) {
     return EXIT_FAILURE;
   }
 
+  // init chip8
+  chip8_t chip8;
+  uint16_t instruction;
+  if (init_chip8(&chip8) != STATUS_OK) {
+    return EXIT_FAILURE;
+  }
+
   // chip8 :0
+  bool chip8_running = true;
+  while (chip8_running) {
+    SDL_Event event;
+    while (SDL_PollEvent(&event)) {
+      // poll until handled then do next
+      switch (event.type) {
+      case SDL_EVENT_QUIT:
+        chip8_running = false;
+        break;
+      case SDL_EVENT_KEY_DOWN:
+      case SDL_EVENT_KEY_UP:
+        break;
+      }
+    }
+    // update game state, draw chip8?
+    if (fetch(&chip8, &instruction) != STATUS_OK) {
+      return EXIT_FAILURE;
+    }
+    if (decode(&chip8, instruction) != STATUS_OK) {
+      return EXIT_FAILURE;
+    }
+  }
 
   // death to screen!
+  display_end(&display);
   SDL_Quit();
   return EXIT_SUCCESS;
 }

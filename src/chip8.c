@@ -24,6 +24,11 @@ status_t init_chip8(chip8_t *chip8) {
 
   // only need to explicitly set pc
   chip8->program_counter = 0x200;
+
+  // setting font
+  for (uint8_t i = 0x050; i <= 0x09F; i++) {
+    chip8->memory[i] = font[i - 0x50];
+  }
   return STATUS_OK;
 }
 
