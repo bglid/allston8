@@ -206,11 +206,12 @@ status_t decode(chip8_t *chip8, uint16_t opcode) {
     // subtract VX - VY
     case 0x5: {
       // check for underflow
-      chip8->variable_register[0xF] =
-          (chip8->variable_register[nib_x] > chip8->variable_register[nib_y]);
+      uint8_t flag =
+          (chip8->variable_register[nib_x] >= chip8->variable_register[nib_y]);
 
       chip8->variable_register[nib_x] =
           chip8->variable_register[nib_x] - chip8->variable_register[nib_y];
+      chip8->variable_register[0xF] = flag;
       break;
     }
     // shift right
@@ -232,12 +233,13 @@ status_t decode(chip8_t *chip8, uint16_t opcode) {
     // subtract VY - VX
     case 0x7: {
       // check for underflow
-      chip8->variable_register[0xF] =
-          (chip8->variable_register[nib_y] > chip8->variable_register[nib_x]);
+      uint8_t flag =
+          (chip8->variable_register[nib_y] >= chip8->variable_register[nib_x]);
 
       chip8->variable_register[nib_x] =
           chip8->variable_register[nib_y] - chip8->variable_register[nib_x];
 
+      chip8->variable_register[0xF] = flag;
       break;
     }
     }
@@ -298,19 +300,49 @@ status_t decode(chip8_t *chip8, uint16_t opcode) {
       // skip if key in VX is pressed
     case 0x9E: {
       uint8_t key = chip8->variable_register[nib_x];
-      if (chip8->keys[key] == 1) {
-        chip8->program_counter += 2;
+      if (key < 16) {
+        if (chip8->keys[key] == 1) {
+          chip8->program_counter += 2;
+        }
       }
       break;
     }
     // skip if key in VX is NOT pressed
     case 0xA1: {
       uint8_t key = chip8->variable_register[nib_x];
-      if (chip8->keys[key] != 1) {
-        chip8->program_counter += 2;
+      if (key < 16) {
+        if (chip8->keys[key] != 1) {
+          chip8->program_counter += 2;
+        }
       }
     } break;
     }
+    break;
+
+  // many things
+  case 0xF:
+    switch (nn) {
+    // Timer stuff
+    case 0x07:
+      chip8->variable_register[nib_x] = chip8->delay_timer;
+      break;
+    case 0x15:
+      chip8->delay_timer = chip8->variable_register[nib_x];
+      break;
+    case 0x18:
+      chip8->sound_timer = chip8->variable_register[nib_x];
+      break;
+
+    // add to index
+    case 0x1E: {
+      uint16_t acc = chip8->variable_register[nib_x] + chip8->i_reg;
+      chip8->i_reg = acc;
+      // check for carry flag overflow
+      chip8->variable_register[0xF] = (acc > 0xFFF);
+      break;
+    };
+    }
+    break;
   }
 
   return STATUS_OK;

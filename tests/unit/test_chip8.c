@@ -273,6 +273,34 @@ static void test_key_skips(void) {
   assert(test_chip8.program_counter == 0x20C);
 }
 
+static void test_timers(void) {
+  uint16_t test_instruction = 0x0;
+  chip8_t test_chip8 = setup_chip8();
+
+  test_chip8.memory[0x200] = 0xF0;
+  test_chip8.memory[0x201] = 0x07;
+  test_chip8.memory[0x202] = 0xF1;
+  test_chip8.memory[0x203] = 0x15;
+  test_chip8.memory[0x204] = 0xF2;
+  test_chip8.memory[0x205] = 0x18;
+
+  test_chip8.variable_register[0x0] = 0xFF;
+  test_chip8.variable_register[0x1] = 0xAA;
+  test_chip8.variable_register[0x2] = 0xBB;
+
+  status_t ex1 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex1 == STATUS_OK);
+  assert(test_chip8.variable_register[0x0] == 0x0);
+
+  ex1 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex1 == STATUS_OK);
+  assert(test_chip8.delay_timer == 0xAA);
+
+  ex1 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex1 == STATUS_OK);
+  assert(test_chip8.sound_timer == 0xBB);
+}
+
 int main(void) {
   test_init();
   test_read_rom();
@@ -284,5 +312,6 @@ int main(void) {
   test_skip_conditional();
   test_jump_w_offset();
   test_key_skips();
+  test_timers();
   return 0;
 }
