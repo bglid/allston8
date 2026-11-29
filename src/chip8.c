@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 // decode macros for getting nibbles
@@ -245,7 +246,20 @@ status_t decode(chip8_t *chip8, uint16_t opcode) {
   case 0xA:
     chip8->i_reg = nnn;
     break;
-    // DISPLAY instruction
+  // jump with offset
+  case 0xB: {
+    uint16_t addr =
+        nnn + chip8->variable_register[chip8->config.modern_jump ? nib_x : 0x0];
+    chip8->program_counter = addr;
+    break;
+  }
+  // random number
+  case 0xC: {
+    uint8_t random_byte = (uint8_t)(rand() % 256);
+    chip8->variable_register[nib_x] = random_byte & nn;
+    break;
+  }
+  // DISPLAY instruction
   case 0xD: {
     uint8_t x = chip8->variable_register[nib_x] % 64;
     uint8_t y = chip8->variable_register[nib_y] % 32;
@@ -278,6 +292,25 @@ status_t decode(chip8_t *chip8, uint16_t opcode) {
     }
     break;
   }
+  // Skip if keys!
+  case 0xE:
+    switch (nn) {
+      // skip if key in VX is pressed
+    case 0x9E: {
+      uint8_t key = chip8->variable_register[nib_x];
+      if (chip8->keys[key] == 1) {
+        chip8->program_counter += 2;
+      }
+      break;
+    }
+    // skip if key in VX is NOT pressed
+    case 0xA1: {
+      uint8_t key = chip8->variable_register[nib_x];
+      if (chip8->keys[key] != 1) {
+        chip8->program_counter += 2;
+      }
+    } break;
+    }
   }
 
   return STATUS_OK;

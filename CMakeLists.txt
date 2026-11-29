@@ -10,7 +10,7 @@ option(BUILD_DESKTOP "Builds the SDL3 driven desktop emulator" ON)
 # this is the core that can be ported later to mcu, platform independent
 add_library(chip8_core STATIC src/chip8.c src/stack.c)
 target_include_directories(chip8_core PUBLIC src)
-target_compile_options(chip8_core PRIVATE -Wall -Wextra -Wpedantic)
+target_compile_options(chip8_core PRIVATE -Wall -Wextra -Wpedantic -Wpadded)
 
 # for desktop
 if(BUILD_DESKTOP)

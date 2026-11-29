@@ -11,6 +11,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 
 int main(int argc, char *argv[]) {
   if (argc < 2) {
@@ -40,6 +41,8 @@ int main(int argc, char *argv[]) {
   // hardcoding config for now
   config_t config;
   config.modern_shift = true;
+  // seeding random number generator for 0xC instr.
+  srand((unsigned int)time(NULL));
   uint16_t instruction;
   uint16_t pixels[2048];
   if (init_chip8(&chip8, &config) != STATUS_OK) {

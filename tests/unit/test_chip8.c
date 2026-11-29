@@ -197,6 +197,82 @@ static void test_skip_conditional(void) {
   assert(test_chip8.program_counter == 0x210);
 }
 
+static void test_jump_w_offset(void) {
+  uint16_t test_instruction = 0x0;
+  chip8_t test_chip8 = setup_chip8();
+  test_chip8.config.modern_jump = true;
+
+  // modern first
+  test_chip8.memory[0x200] = 0xB1;
+  test_chip8.memory[0x201] = 0x11;
+
+  test_chip8.variable_register[0x1] = 0x01;
+
+  status_t ex1 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex1 == STATUS_OK);
+  assert(test_chip8.program_counter == 0x112);
+
+  // older config
+  test_chip8 = setup_chip8();
+  test_chip8.config.modern_jump = false;
+
+  // modern first
+  test_chip8.memory[0x200] = 0xB1;
+  test_chip8.memory[0x201] = 0x11;
+
+  test_chip8.variable_register[0x0] = 0x02;
+
+  ex1 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex1 == STATUS_OK);
+  assert(test_chip8.program_counter == 0x113);
+}
+
+static void test_key_skips(void) {
+  uint16_t test_instruction = 0x0;
+  chip8_t test_chip8 = setup_chip8();
+
+  //
+  test_chip8.memory[0x200] = 0xE0;
+  test_chip8.memory[0x201] = 0x9E;
+  test_chip8.memory[0x204] = 0xE1;
+  test_chip8.memory[0x205] = 0xA1;
+
+  // not skipping
+  test_chip8.memory[0x208] = 0xE2;
+  test_chip8.memory[0x20A] = 0x9E;
+  test_chip8.memory[0x20B] = 0xE3;
+  test_chip8.memory[0x20C] = 0xA1;
+
+  test_chip8.variable_register[0x0] = 0x0A;
+  test_chip8.variable_register[0x1] = 0x0B;
+  test_chip8.variable_register[0x2] = 0x00;
+  test_chip8.variable_register[0x3] = 0x01;
+
+  // pressing key A
+  test_chip8.keys[0x0A] = 1;
+  status_t ex1 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex1 == STATUS_OK);
+  assert(test_chip8.program_counter == 0x204);
+
+  // not pressing key B
+  test_chip8.keys[0x0B] = 0;
+  ex1 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex1 == STATUS_OK);
+  assert(test_chip8.program_counter == 0x208);
+
+  // not  pressing key 0
+  test_chip8.keys[0x00] = 0;
+  ex1 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex1 == STATUS_OK);
+  assert(test_chip8.program_counter == 0x20A);
+
+  // pressing key 1
+  test_chip8.keys[0x01] = 1;
+  ex1 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex1 == STATUS_OK);
+  assert(test_chip8.program_counter == 0x20C);
+}
+
 int main(void) {
   test_init();
   test_read_rom();
@@ -206,5 +282,7 @@ int main(void) {
   test_subroutine();
   test_set_add_v();
   test_skip_conditional();
+  test_jump_w_offset();
+  test_key_skips();
   return 0;
 }
