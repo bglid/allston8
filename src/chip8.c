@@ -142,6 +142,13 @@ status_t decode(chip8_t *chip8, uint16_t opcode) {
       return STATUS_ERR_INVALID;
     }
     break;
+  // skip conditional instructions
+  // skip if VX == NN
+  case 0x3:
+    if (chip8->variable_register[nib_x] == nn) {
+      chip8->program_counter += 2;
+    }
+    break;
   // set instruction
   case 0x6:
     chip8->variable_register[nib_x] = nn;

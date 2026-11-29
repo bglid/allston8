@@ -35,6 +35,11 @@ void display_end(display_t *display) {
   if (display == NULL) {
     return;
   }
+
+  if (display->texture) {
+    SDL_DestroyTexture(display->texture);
+  }
+
   if (display->renderer) {
     SDL_DestroyRenderer(display->renderer);
   }

@@ -5,10 +5,27 @@
 #include "chip8.h"
 #include "status.h"
 
-static void test_init(void) {
+chip8_t setup_chip8(void) {
   chip8_t test_chip8;
   status_t init_res = init_chip8(&test_chip8);
   assert(init_res == STATUS_OK);
+  return test_chip8;
+}
+
+// removing some boilerplate
+status_t fetch_exectute(chip8_t *chip8, uint16_t *instr) {
+  if (fetch(chip8, instr) != STATUS_OK) {
+    return STATUS_ERR_INVALID;
+  }
+
+  if (decode(chip8, *instr) != STATUS_OK) {
+    return STATUS_ERR_INVALID;
+  }
+  return STATUS_OK;
+}
+
+static void test_init(void) {
+  chip8_t test_chip8 = setup_chip8();
 
   static_assert(sizeof(test_chip8.memory) == 4096, "memory must be 4kb");
   static_assert(sizeof(test_chip8.display) == (64 * 32),
@@ -21,11 +38,21 @@ static void test_init(void) {
   assert(test_chip8.sound_timer == 0);
 }
 
+static void test_read_rom(void) {
+  uint16_t test_instruction;
+  chip8_t test_chip8 = setup_chip8();
+
+  const char *filename = ROM_DIR "/1-chip8-logo.ch8";
+  status_t load_res = load_rom(&test_chip8, filename);
+  assert(load_res == STATUS_OK);
+  status_t f1 = fetch(&test_chip8, &test_instruction);
+  assert(f1 == STATUS_OK);
+  assert(test_instruction == 0x00E0);
+}
+
 static void test_fetch(void) {
   uint16_t test_instr = 0;
-  chip8_t test_chip8;
-  status_t init_res = init_chip8(&test_chip8);
-  assert(init_res == STATUS_OK);
+  chip8_t test_chip8 = setup_chip8();
   test_chip8.memory[0x200] = 0x00;
   test_chip8.memory[0x201] = 0xE0;
   test_chip8.memory[0x202] = 0x1F;
@@ -52,15 +79,12 @@ static void test_fetch(void) {
 
 // UNIT TESTS FOR INSTRUCTION DECODES & EXCECUTIONS
 static void test_clear_screen(void) {
+  chip8_t test_chip8 = setup_chip8();
   uint16_t clear_screen = 0x00E0;
-  chip8_t test_chip8;
-  // arbitrarily set screen values for test
-  status_t init_res = init_chip8(&test_chip8);
-  assert(init_res == STATUS_OK);
   memset(test_chip8.display, 3, sizeof(test_chip8.display));
+  uint8_t expected[64 * 32] = {0};
 
   status_t decode_res = decode(&test_chip8, clear_screen);
-  uint8_t expected[64 * 32] = {0};
   assert(decode_res == STATUS_OK);
   assert(memcmp(test_chip8.display, expected, sizeof(test_chip8.display)) == 0);
 }
@@ -68,10 +92,8 @@ static void test_clear_screen(void) {
 static void test_jump(void) {
   uint16_t jump1 = 0x1400;
   uint16_t jump2 = 0x1AAA;
-  chip8_t test_chip8;
-  status_t init_res = init_chip8(&test_chip8);
-  assert(init_res == STATUS_OK);
 
+  chip8_t test_chip8 = setup_chip8();
   status_t decode_res1 = decode(&test_chip8, jump1);
   assert(decode_res1 == STATUS_OK);
   assert(test_chip8.program_counter == 0x0400);
@@ -84,9 +106,7 @@ static void test_jump(void) {
 static void test_subroutine(void) {
   // testing this out using fetch
   uint16_t test_instruction = 0x0;
-  chip8_t test_chip8;
-  status_t init_res = init_chip8(&test_chip8);
-  assert(init_res == STATUS_OK);
+  chip8_t test_chip8 = setup_chip8();
   test_chip8.memory[0x200] = 0x14;
   test_chip8.memory[0x201] = 0x00;
   test_chip8.memory[0x400] = 0x2B;
@@ -94,85 +114,70 @@ static void test_subroutine(void) {
   test_chip8.memory[0xBBB] = 0x00;
   test_chip8.memory[0xBBC] = 0xEE;
 
-  status_t f1 = fetch(&test_chip8, &test_instruction);
-  assert(f1 == STATUS_OK);
-  status_t decode_res1 = decode(&test_chip8, test_instruction);
-  assert(decode_res1 == STATUS_OK);
+  status_t ex1 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex1 == STATUS_OK);
   assert(test_chip8.program_counter == 0x0400);
 
-  status_t f2 = fetch(&test_chip8, &test_instruction);
-  assert(f2 == STATUS_OK);
-  status_t decode_res2 = decode(&test_chip8, test_instruction);
-  assert(decode_res2 == STATUS_OK);
+  status_t ex2 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex2 == STATUS_OK);
   assert(test_chip8.program_counter == 0x0BBB);
   uint16_t stack_return_addr;
   assert(peek(&test_chip8.stack, &stack_return_addr) == STATUS_OK);
   assert(stack_return_addr == 0x402);
 
-  status_t f3 = fetch(&test_chip8, &test_instruction);
-  assert(f3 == STATUS_OK);
-  status_t decode_res3 = decode(&test_chip8, test_instruction);
-  assert(decode_res3 == STATUS_OK);
+  status_t ex3 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex3 == STATUS_OK);
   assert(test_chip8.program_counter == 0x0402);
   assert(test_chip8.stack.data[test_chip8.stack.stack_pointer] == 0x0);
 }
 static void test_set_add_v(void) {
   uint16_t test_instruction = 0x0;
-  chip8_t test_chip8;
-  status_t init_res = init_chip8(&test_chip8);
-  assert(init_res == STATUS_OK);
+  chip8_t test_chip8 = setup_chip8();
   test_chip8.memory[0x200] = 0x61;
   test_chip8.memory[0x201] = 0x00;
   test_chip8.memory[0x202] = 0x71;
   test_chip8.memory[0x203] = 0x01;
 
-  status_t f1 = fetch(&test_chip8, &test_instruction);
-  assert(f1 == STATUS_OK);
-  status_t decode_res1 = decode(&test_chip8, test_instruction);
-  assert(decode_res1 == STATUS_OK);
+  status_t ex1 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex1 == STATUS_OK);
   assert(test_chip8.variable_register[0x1] == 0x0);
 
-  status_t f2 = fetch(&test_chip8, &test_instruction);
-  assert(f2 == STATUS_OK);
-  status_t decode_res2 = decode(&test_chip8, test_instruction);
-  assert(decode_res2 == STATUS_OK);
+  status_t ex2 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex2 == STATUS_OK);
   assert(test_chip8.variable_register[0x1] == 0x1);
 }
 
-// static void test_display(void) {
-//   chip8_t test_chip8;
-//   status_t init_res = init_chip8(&test_chip8);
-//   assert(init_res == STATUS_OK);
-//
-//   // random drawning
-//   test_chip8.i_reg = 0x300;
-//   test_chip8.memory[0x300] = 0xF0;
-//   test_chip8.memory[0x301] = 0x80;
-//   test_chip8.memory[0x302] = 0xE0;
-// }
+static void test_skip_conditional(void) {
+  uint16_t test_instruction = 0x0;
+  chip8_t test_chip8 = setup_chip8();
 
-static void test_read_rom(void) {
-  chip8_t test_chip8;
-  uint16_t test_instruction;
-  status_t init_res = init_chip8(&test_chip8);
-  assert(init_res == STATUS_OK);
+  // setup for 0x3, 0x4, 0x5, & 0x9
+  test_chip8.memory[0x200] = 0x31;
+  test_chip8.memory[0x201] = 0x00;
+  test_chip8.memory[0x204] = 0x41;
+  test_chip8.memory[0x205] = 0x01;
+  test_chip8.memory[0x208] = 0x51;
+  test_chip8.memory[0x209] = 0x10;
+  test_chip8.memory[0x20C] = 0x91;
+  test_chip8.memory[0x20D] = 0x10;
 
-  const char *filename = ROM_DIR "/1-chip8-logo.ch8";
-  status_t load_res = load_rom(&test_chip8, filename);
-  assert(load_res == STATUS_OK);
-  status_t f1 = fetch(&test_chip8, &test_instruction);
-  assert(f1 == STATUS_OK);
-  assert(test_instruction == 0x00E0);
+  // 0x3 test skip
+  test_chip8.variable_register[0x1] = 0x00;
+  uint16_t start_pc = test_chip8.program_counter;
+  status_t ex1 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex1 == STATUS_OK);
+  assert((test_chip8.program_counter - start_pc) == 4);
+  assert(test_chip8.program_counter == 0x204);
 }
 
 int main(void) {
   test_init();
+  test_read_rom();
   test_fetch();
   test_clear_screen();
   test_jump();
   test_subroutine();
   test_set_add_v();
-  // test_display();
-  test_read_rom();
+  test_skip_conditional();
   return 0;
 }
