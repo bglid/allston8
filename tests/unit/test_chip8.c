@@ -301,6 +301,53 @@ static void test_timers(void) {
   assert(test_chip8.sound_timer == 0xBB);
 }
 
+static void test_get_key(void) {
+  uint16_t test_instruction = 0x0;
+  chip8_t test_chip8 = setup_chip8();
+
+  //
+  test_chip8.memory[0x200] = 0xF0;
+  test_chip8.memory[0x201] = 0x0A;
+  test_chip8.memory[0x202] = 0xF0;
+  test_chip8.memory[0x203] = 0x0A;
+
+  test_chip8.variable_register[0x0] = 0x00;
+
+  // pressing key 1
+  test_chip8.keys[0xA] = 1;
+  status_t ex1 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex1 == STATUS_OK);
+  assert(test_chip8.variable_register[0x0] == 0xA);
+  assert(test_chip8.program_counter == 0x202);
+
+  // no key pressed
+  test_chip8.keys[0xA] = 0;
+  ex1 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex1 == STATUS_OK);
+  assert(test_chip8.program_counter == 0x202);
+}
+
+static void test_font_char(void) {
+  uint16_t test_instruction = 0x0;
+  chip8_t test_chip8 = setup_chip8();
+
+  test_chip8.memory[0x200] = 0xF1;
+  test_chip8.memory[0x201] = 0x29;
+  test_chip8.memory[0x202] = 0xF2;
+  test_chip8.memory[0x203] = 0x29;
+
+  test_chip8.variable_register[0x1] = 0x0A;
+  test_chip8.variable_register[0x2] = 0xFF;
+
+  status_t ex1 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex1 == STATUS_OK);
+  assert(test_chip8.i_reg == 0x50 + 50);
+
+  ex1 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex1 == STATUS_OK);
+  assert(test_chip8.i_reg == 0x50 + 75);
+}
+
 int main(void) {
   test_init();
   test_read_rom();
@@ -313,5 +360,7 @@ int main(void) {
   test_jump_w_offset();
   test_key_skips();
   test_timers();
+  test_get_key();
+  test_font_char();
   return 0;
 }

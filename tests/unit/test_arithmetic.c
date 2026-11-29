@@ -269,6 +269,22 @@ static void test_shift_l(void) {
   assert(test_chip8.variable_register[0xF] == 1);
 }
 
+static void test_add_to_i(void) {
+  uint16_t test_instruction = 0x0;
+  chip8_t test_chip8 = setup_chip8();
+
+  // modern first
+  test_chip8.memory[0x200] = 0xF1;
+  test_chip8.memory[0x201] = 0x1E;
+
+  test_chip8.i_reg = 0x1;
+  test_chip8.variable_register[0x1] = 0x1;
+  status_t ex1 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex1 == STATUS_OK);
+
+  assert(test_chip8.i_reg == 0x2);
+}
+
 int main(void) {
   test_set();
   test_or();
@@ -279,5 +295,6 @@ int main(void) {
   test_subtract7();
   test_shift_r();
   test_shift_l();
+  test_add_to_i();
   return 0;
 }
