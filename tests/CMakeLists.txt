@@ -9,3 +9,4 @@ endfunction()
 
 add_unit_test(stack)
 add_unit_test(chip8)
+add_unit_test(arithmetic)

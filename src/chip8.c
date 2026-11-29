@@ -109,21 +109,17 @@ status_t decode(chip8_t *chip8, uint16_t opcode) {
   // TODO(ben) consider a macro for the cases in a diff header
   switch (nib_1) {
   case 0x0:
-    switch (nib_y) {
+    switch (nib_n) {
+    // clear screen
+    case 0x0:
+      memset(chip8->display, 0, sizeof(chip8->display));
+      break;
+    // return from subroutine
     case 0xE:
-      switch (nib_n) {
-      // clear screen
-      case 0x0:
-        memset(chip8->display, 0, sizeof(chip8->display));
+      if ((pop(&chip8->stack, &chip8->program_counter)) == STATUS_OK) {
         break;
-      // return from subroutine
-      case 0xE:
-        if ((pop(&chip8->stack, &chip8->program_counter)) == STATUS_OK) {
-          break;
-        } else {
-          return STATUS_ERR_INVALID;
-        }
-        break;
+      } else {
+        return STATUS_ERR_INVALID;
       }
       break;
     }
@@ -172,6 +168,60 @@ status_t decode(chip8_t *chip8, uint16_t opcode) {
   // add instruction
   case 0x7:
     chip8->variable_register[nib_x] += nn;
+    break;
+  // arithmetic instructions
+  case 0x8:
+    switch (nib_n) {
+    // set
+    case 0x0:
+      chip8->variable_register[nib_x] = chip8->variable_register[nib_y];
+      break;
+    // bitwise or
+    case 0x1:
+      chip8->variable_register[nib_x] =
+          chip8->variable_register[nib_x] | chip8->variable_register[nib_y];
+      break;
+    // bitwise and
+    case 0x2:
+      chip8->variable_register[nib_x] =
+          chip8->variable_register[nib_x] & chip8->variable_register[nib_y];
+      break;
+    // bitwise xor
+    case 0x3:
+      chip8->variable_register[nib_x] =
+          chip8->variable_register[nib_x] ^ chip8->variable_register[nib_y];
+      break;
+    // add
+    case 0x4: {
+      uint16_t acc =
+          chip8->variable_register[nib_x] + chip8->variable_register[nib_y];
+      chip8->variable_register[nib_x] = (uint8_t)acc;
+      // check for carry flag overflow
+      chip8->variable_register[0xF] = (acc > UINT8_MAX);
+      break;
+    }
+    // subtract VX - VY
+    case 0x5: {
+      // check for underflow
+      chip8->variable_register[0xF] =
+          (chip8->variable_register[nib_x] > chip8->variable_register[nib_y]);
+
+      chip8->variable_register[nib_x] =
+          chip8->variable_register[nib_x] - chip8->variable_register[nib_y];
+      break;
+    }
+    // subtract VY - VX
+    case 0x7: {
+      // check for underflow
+      chip8->variable_register[0xF] =
+          (chip8->variable_register[nib_y] > chip8->variable_register[nib_x]);
+
+      chip8->variable_register[nib_x] =
+          chip8->variable_register[nib_y] - chip8->variable_register[nib_x];
+
+      break;
+    }
+    }
     break;
   // set index instruction
   case 0xA:
