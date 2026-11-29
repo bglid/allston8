@@ -29,6 +29,3 @@
 !tests/
 !tests/**/*
 !tests/**/*.c
-
-# !docker/
-# !docker/**/
