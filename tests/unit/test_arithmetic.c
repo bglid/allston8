@@ -273,7 +273,6 @@ static void test_add_to_i(void) {
   uint16_t test_instruction = 0x0;
   chip8_t test_chip8 = setup_chip8();
 
-  // modern first
   test_chip8.memory[0x200] = 0xF1;
   test_chip8.memory[0x201] = 0x1E;
 
@@ -283,6 +282,22 @@ static void test_add_to_i(void) {
   assert(ex1 == STATUS_OK);
 
   assert(test_chip8.i_reg == 0x2);
+}
+
+static void test_decimal_conversion(void) {
+  uint16_t test_instruction = 0x0;
+  chip8_t test_chip8 = setup_chip8();
+
+  // modern first
+  test_chip8.memory[0x200] = 0xF0;
+  test_chip8.memory[0x201] = 0x33;
+
+  test_chip8.variable_register[0x0] = 156;
+  status_t ex1 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex1 == STATUS_OK);
+  assert(test_chip8.memory[test_chip8.i_reg] == 0x1);
+  assert(test_chip8.memory[test_chip8.i_reg + 1] == 0x5);
+  assert(test_chip8.memory[test_chip8.i_reg + 2] == 0x6);
 }
 
 int main(void) {
@@ -296,5 +311,6 @@ int main(void) {
   test_shift_r();
   test_shift_l();
   test_add_to_i();
+  test_decimal_conversion();
   return 0;
 }

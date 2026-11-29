@@ -361,6 +361,26 @@ status_t decode(chip8_t *chip8, uint16_t opcode) {
       uint8_t font_char = chip8->variable_register[nib_x] & 0x0F;
       chip8->i_reg = FONT_BASE_ADDR + (font_char * FONT_CHAR_SIZE);
     } break;
+
+    // binary decimal conversion
+    case 0x33: {
+      uint8_t byte = chip8->variable_register[nib_x];
+      chip8->memory[chip8->i_reg] = (byte / 100) % 10;
+      chip8->memory[chip8->i_reg + 1] = (byte / 10) % 10;
+      chip8->memory[chip8->i_reg + 2] = byte % 10;
+    } break;
+      // store and load memory
+      // NOTE: consider configuring these for old games
+    case 0x55: {
+      for (uint8_t i = 0; i <= nib_x; i++) {
+        chip8->memory[chip8->i_reg + i] = chip8->variable_register[i];
+      }
+    } break;
+    case 0x65: {
+      for (uint8_t i = 0; i <= nib_x; i++) {
+        chip8->variable_register[i] = chip8->memory[chip8->i_reg + i];
+      }
+    } break;
     }
     break;
   }

@@ -348,6 +348,30 @@ static void test_font_char(void) {
   assert(test_chip8.i_reg == 0x50 + 75);
 }
 
+static void test_load_unload_mem(void) {
+  uint16_t test_instruction = 0x0;
+  chip8_t test_chip8 = setup_chip8();
+
+  test_chip8.memory[0x200] = 0xF1;
+  test_chip8.memory[0x201] = 0x55;
+  test_chip8.memory[0x202] = 0xF2;
+  test_chip8.memory[0x203] = 0x65;
+
+  test_chip8.variable_register[0x1] = 0xAA;
+  test_chip8.variable_register[0x2] = 0x00;
+
+  // mem fixture for test
+  test_chip8.memory[test_chip8.i_reg + 2] = 0xBB;
+
+  status_t ex1 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex1 == STATUS_OK);
+  assert(test_chip8.memory[test_chip8.i_reg + 1] == 0xAA);
+
+  ex1 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex1 == STATUS_OK);
+  assert(test_chip8.variable_register[0x2] == 0xBB);
+}
+
 int main(void) {
   test_init();
   test_read_rom();
@@ -362,5 +386,6 @@ int main(void) {
   test_timers();
   test_get_key();
   test_font_char();
+  test_load_unload_mem();
   return 0;
 }
