@@ -6,6 +6,8 @@
 #include <SDL3/SDL_main.h>
 #include <SDL3/SDL_render.h>
 #include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -35,10 +37,16 @@ int main(int argc, char *argv[]) {
   // init chip8
   chip8_t chip8;
   uint16_t instruction;
+  uint16_t pixels[2048];
   if (init_chip8(&chip8) != STATUS_OK) {
     return EXIT_FAILURE;
   }
 
+  if (load_rom(&chip8, argv[1]) != STATUS_OK) {
+    return EXIT_FAILURE;
+  }
+
+  // TODO: REFACTOR some of this lol
   // chip8 :0
   bool chip8_running = true;
   while (chip8_running) {
@@ -61,6 +69,14 @@ int main(int argc, char *argv[]) {
     if (decode(&chip8, instruction) != STATUS_OK) {
       return EXIT_FAILURE;
     }
+    // drawing what's in the chip8 display?
+    for (size_t i = 0; i < 2048; i++) {
+      pixels[i] = chip8.display[i] ? 0xFFFF : 0x0000;
+    }
+    SDL_UpdateTexture(display.texture, NULL, pixels, 64 * sizeof(uint16_t));
+    SDL_RenderClear(display.renderer);
+    SDL_RenderTexture(display.renderer, display.texture, NULL, NULL);
+    SDL_RenderPresent(display.renderer);
   }
 
   // death to screen!

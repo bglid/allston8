@@ -1,6 +1,8 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_init.h>
+#include <SDL3/SDL_pixels.h>
 #include <SDL3/SDL_render.h>
+#include <SDL3/SDL_surface.h>
 #include <SDL3/SDL_video.h>
 #include <stdbool.h>
 
@@ -11,8 +13,22 @@ bool display_init(display_t *display) {
     return false;
   }
 
-  return SDL_CreateWindowAndRenderer("allston8", 640, 320, 0, &display->window,
-                                     &display->renderer);
+  if (!SDL_CreateWindowAndRenderer("allston8", 640, 320, 0, &display->window,
+                                   &display->renderer)) {
+    return false;
+  }
+  display->texture =
+      SDL_CreateTexture(display->renderer, SDL_PIXELFORMAT_RGB565,
+                        SDL_TEXTUREACCESS_STREAMING, 64, 32);
+  if (!display->texture) {
+    SDL_DestroyRenderer(display->renderer);
+    SDL_DestroyWindow(display->window);
+    SDL_Quit();
+    return false;
+  }
+
+  SDL_SetTextureScaleMode(display->texture, SDL_SCALEMODE_NEAREST);
+  return true;
 }
 
 void display_end(display_t *display) {

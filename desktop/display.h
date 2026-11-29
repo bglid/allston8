@@ -9,6 +9,7 @@
 typedef struct {
   SDL_Window *window;
   SDL_Renderer *renderer;
+  SDL_Texture *texture;
 } display_t;
 
 // init the screen

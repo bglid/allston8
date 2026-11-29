@@ -1,7 +1,9 @@
 #include "chip8.h"
 #include "stack.h"
 #include "status.h"
+#include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 // decode macros for getting nibbles
@@ -11,6 +13,25 @@
 #define NIBBLE_N(opcode) ((opcode & 0x000F))
 #define NIBBLE_NN(opcode) ((opcode & 0x00FF))
 #define NIBBLE_NNN(opcode) ((opcode & 0x0FFF))
+
+const uint8_t chip8_font[] = {
+    0xF0, 0x90, 0x90, 0x90, 0xF0, // 0
+    0x20, 0x60, 0x20, 0x20, 0x70, // 1
+    0xF0, 0x10, 0xF0, 0x80, 0xF0, // 2
+    0xF0, 0x10, 0xF0, 0x10, 0xF0, // 3
+    0x90, 0x90, 0xF0, 0x10, 0x10, // 4
+    0xF0, 0x80, 0xF0, 0x10, 0xF0, // 5
+    0xF0, 0x80, 0xF0, 0x90, 0xF0, // 6
+    0xF0, 0x10, 0x20, 0x40, 0x40, // 7
+    0xF0, 0x90, 0xF0, 0x90, 0xF0, // 8
+    0xF0, 0x90, 0xF0, 0x10, 0xF0, // 9
+    0xF0, 0x90, 0xF0, 0x90, 0x90, // A
+    0xE0, 0x90, 0xE0, 0x90, 0xE0, // B
+    0xF0, 0x80, 0x80, 0x80, 0xF0, // C
+    0xE0, 0x90, 0x90, 0x90, 0xE0, // D
+    0xF0, 0x80, 0xF0, 0x80, 0xF0, // E
+    0xF0, 0x80, 0xF0, 0x80, 0x80  // F
+};
 
 status_t init_chip8(chip8_t *chip8) {
   if (chip8 == NULL) {
@@ -27,7 +48,36 @@ status_t init_chip8(chip8_t *chip8) {
 
   // setting font
   for (uint8_t i = 0x050; i <= 0x09F; i++) {
-    chip8->memory[i] = font[i - 0x50];
+    chip8->memory[i] = chip8_font[i - 0x50];
+  }
+  return STATUS_OK;
+}
+
+status_t load_rom(chip8_t *chip8, const char *filename) {
+  // check rom pathsize
+  char full_path[256];
+  int pathname = snprintf(full_path, sizeof(full_path), "%s", filename);
+  if (pathname < 0 || pathname > (int)sizeof(full_path)) {
+    return STATUS_ERR_INVALID;
+  }
+
+  FILE *fp = fopen(filename, "rb");
+  if (!fp) {
+    return STATUS_ERR_NULL;
+  }
+
+  // double check the file size
+  fseek(fp, 0, SEEK_END);
+  uint64_t rom_size = ftell(fp);
+  rewind(fp);
+  // checking to make sure there is mem space for loading rom
+  if (rom_size > (sizeof(chip8->memory) - 512)) {
+    return STATUS_ERR_FULL;
+  }
+
+  size_t read_res = fread(&chip8->memory[0x200], 1, rom_size, fp);
+  if (read_res != rom_size) {
+    return STATUS_ERR_INVALID;
   }
   return STATUS_OK;
 }

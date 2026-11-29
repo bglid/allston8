@@ -151,6 +151,20 @@ static void test_set_add_v(void) {
 //   test_chip8.memory[0x302] = 0xE0;
 // }
 
+static void test_read_rom(void) {
+  chip8_t test_chip8;
+  uint16_t test_instruction;
+  status_t init_res = init_chip8(&test_chip8);
+  assert(init_res == STATUS_OK);
+
+  const char *filename = ROM_DIR "/1-chip8-logo.ch8";
+  status_t load_res = load_rom(&test_chip8, filename);
+  assert(load_res == STATUS_OK);
+  status_t f1 = fetch(&test_chip8, &test_instruction);
+  assert(f1 == STATUS_OK);
+  assert(test_instruction == 0x00E0);
+}
+
 int main(void) {
   test_init();
   test_fetch();
@@ -159,5 +173,6 @@ int main(void) {
   test_subroutine();
   test_set_add_v();
   // test_display();
+  test_read_rom();
   return 0;
 }
