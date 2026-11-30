@@ -42,6 +42,7 @@ int main(int argc, char *argv[]) {
   // hardcoding config for now
   config_t config;
   config.modern_shift = true;
+  config.modern_jump = true;
   // seeding random number generator for 0xC instr.
   srand((unsigned int)time(NULL));
   uint16_t instruction;
@@ -56,9 +57,22 @@ int main(int argc, char *argv[]) {
 
   // TODO: REFACTOR some of this lol
   // chip8 :0
+  const uint32_t timer_interval = 1000 / 60;
+  uint32_t timer_accumulator = 0;
+  uint64_t last_ticks = SDL_GetTicks();
   bool chip8_running = true;
   while (chip8_running) {
+
     uint64_t start_ticks = SDL_GetTicks();
+    timer_accumulator += (start_ticks - last_ticks);
+    last_ticks = start_ticks;
+
+    // decrement when the timing threshold of 60hz is passed
+    while (timer_accumulator >= timer_interval) {
+      update_timers(&chip8);
+      timer_accumulator -= timer_interval;
+    }
+
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
       // poll until handled then do next
@@ -89,7 +103,6 @@ int main(int argc, char *argv[]) {
     if (decode(&chip8, instruction) != STATUS_OK) {
       return EXIT_FAILURE;
     }
-    update_timers(&chip8);
 
     // drawing what's in the chip8 display?
     draw_display(&chip8, pixels);

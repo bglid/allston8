@@ -61,6 +61,12 @@ uint8_t map_key(SDL_Scancode scancode) {
 
 // NOTE: this can probably be included in the chip8.c file
 status_t handle_keyboard_input(chip8_t *chip8, uint8_t key, bool pressed) {
+  if (chip8 == NULL) {
+    return STATUS_ERR_NULL;
+  }
+  if (key >= 16) {
+    return STATUS_ERR_INVALID;
+  }
   chip8->keys[key] = pressed;
   return STATUS_OK;
 }
