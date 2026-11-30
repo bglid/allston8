@@ -1,5 +1,6 @@
 #include "chip8.h"
 #include "display.h"
+#include "input.h"
 #include "status.h"
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_init.h>
@@ -55,10 +56,9 @@ int main(int argc, char *argv[]) {
 
   // TODO: REFACTOR some of this lol
   // chip8 :0
-  uint64_t timer_ticks = SDL_GetTicks();
   bool chip8_running = true;
   while (chip8_running) {
-
+    uint64_t start_ticks = SDL_GetTicks();
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
       // poll until handled then do next
@@ -67,10 +67,20 @@ int main(int argc, char *argv[]) {
         chip8_running = false;
         printf("Turning off allston8...\n");
         break;
-      case SDL_EVENT_KEY_DOWN:
-      case SDL_EVENT_KEY_UP:
-        break;
+      case SDL_EVENT_KEY_DOWN: {
+        uint8_t key = map_key(event.key.scancode);
+        if (handle_keyboard_input(&chip8, key, true) != STATUS_OK) {
+          break;
+        }
+      } break;
+      case SDL_EVENT_KEY_UP: {
+        uint8_t key = map_key(event.key.scancode);
+        if (handle_keyboard_input(&chip8, key, false) != STATUS_OK) {
+          break;
+        }
+      } break;
       }
+      break;
     }
     // update game state, draw chip8?
     if (fetch(&chip8, &instruction) != STATUS_OK) {
@@ -79,16 +89,17 @@ int main(int argc, char *argv[]) {
     if (decode(&chip8, instruction) != STATUS_OK) {
       return EXIT_FAILURE;
     }
+    update_timers(&chip8);
+
     // drawing what's in the chip8 display?
-    for (size_t i = 0; i < 2048; i++) {
-      pixels[i] = chip8.display[i] ? 0x8841 : 0x0000;
-    }
+    draw_display(&chip8, pixels);
+
     SDL_UpdateTexture(display.texture, NULL, pixels, 64 * sizeof(uint16_t));
     SDL_RenderClear(display.renderer);
     SDL_RenderTexture(display.renderer, display.texture, NULL, NULL);
     SDL_RenderPresent(display.renderer);
 
-    uint64_t curr_time = SDL_GetTicks();
+    uint64_t end_ticks = SDL_GetTicks();
   }
 
   // death to screen!

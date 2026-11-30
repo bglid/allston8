@@ -37,4 +37,10 @@ status_t fetch(chip8_t *chip8, uint16_t *opcode);
 // Decode current instruction for chip8
 status_t decode(chip8_t *chip8, uint16_t opcode);
 
+// draws display for chip8
+status_t draw_display(chip8_t *chip8, uint16_t pixel_buffer[]);
+
+// decrements both the timers each call
+status_t update_timers(chip8_t *chip8);
+
 #endif // CHIP8_H

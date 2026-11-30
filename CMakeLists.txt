@@ -16,7 +16,7 @@ target_compile_options(chip8_core PRIVATE -Wall -Wextra -Wpedantic -Wpadded)
 if(BUILD_DESKTOP)
   find_package(SDL3 REQUIRED CONFIG)
 
-  add_executable(allston8 desktop/main.c desktop/display.c)
+  add_executable(allston8 desktop/main.c desktop/display.c desktop/input.c)
   target_link_libraries(allston8 PRIVATE chip8_core SDL3::SDL3)
   target_compile_options(allston8 PRIVATE -Wall -Wextra -Wpedantic)
 

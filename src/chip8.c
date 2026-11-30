@@ -344,7 +344,6 @@ status_t decode(chip8_t *chip8, uint16_t opcode) {
       chip8->variable_register[0xF] = (acc > 0xFFF);
     }; break;
     // get key
-    // TODO double check + unit tests
     case 0x0A: {
       for (uint8_t i = 0; i < 16; i++) {
         if (chip8->keys[i] == 1) {
@@ -385,5 +384,23 @@ status_t decode(chip8_t *chip8, uint16_t opcode) {
     break;
   }
 
+  return STATUS_OK;
+}
+
+status_t draw_display(chip8_t *chip8, uint16_t pixel_buffer[]) {
+  // drawing what's in the chip8 display?
+  for (size_t i = 0; i < 2048; i++) {
+    pixel_buffer[i] = chip8->display[i] ? 0x8841 : 0x0000;
+  }
+  return STATUS_OK;
+}
+
+status_t update_timers(chip8_t *chip8) {
+  if (chip8->delay_timer > 0) {
+    chip8->delay_timer--;
+  }
+  if (chip8->sound_timer > 0) {
+    chip8->sound_timer--;
+  }
   return STATUS_OK;
 }
