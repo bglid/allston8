@@ -30,6 +30,6 @@ cmake --build build
 
 It'll result in...
 
-![alt text](image.png)
+![alt text](/assets/image.png)
 
 - - - 
