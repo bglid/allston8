@@ -53,7 +53,6 @@ uint8_t map_key(SDL_Scancode scancode) {
   case SDL_SCANCODE_V:
     return 0xF;
     break;
-  // impossible case, but needed for thoroughness
   default:
     return -1;
   }
