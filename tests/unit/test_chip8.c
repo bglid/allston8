@@ -308,23 +308,56 @@ static void test_get_key(void) {
   //
   test_chip8.memory[0x200] = 0xF0;
   test_chip8.memory[0x201] = 0x0A;
-  test_chip8.memory[0x202] = 0xF0;
+  test_chip8.memory[0x202] = 0xF1;
   test_chip8.memory[0x203] = 0x0A;
 
-  test_chip8.variable_register[0x0] = 0x00;
+  test_chip8.variable_register[0x0] = 0xFF;
+  test_chip8.variable_register[0x1] = 0xFF;
 
-  // pressing key 1
+  // No key pressed
+  assert(fetch_exectute(&test_chip8, &test_instruction) == STATUS_OK);
+  assert(test_chip8.program_counter == 0x200);
+
+  // pressing key A (holding)
   test_chip8.keys[0xA] = 1;
   status_t ex1 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex1 == STATUS_OK);
+  assert(test_chip8.program_counter == 0x200);
+  assert(test_chip8.variable_register[0x0] == 0xFF);
+
+  // remaining held...
+  ex1 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex1 == STATUS_OK);
+  assert(test_chip8.program_counter == 0x200);
+  assert(test_chip8.variable_register[0x0] == 0xFF);
+
+  // releasing
+  test_chip8.keys[0xA] = 0;
+  ex1 = fetch_exectute(&test_chip8, &test_instruction);
   assert(ex1 == STATUS_OK);
   assert(test_chip8.variable_register[0x0] == 0xA);
   assert(test_chip8.program_counter == 0x202);
 
-  // no key pressed
-  test_chip8.keys[0xA] = 0;
+  // no key pressed yet
   ex1 = fetch_exectute(&test_chip8, &test_instruction);
   assert(ex1 == STATUS_OK);
   assert(test_chip8.program_counter == 0x202);
+  assert(test_chip8.variable_register[0x0] == 0xA);
+  assert(test_chip8.variable_register[0x1] == 0xFF);
+
+  // pressing key B (holding)
+  test_chip8.keys[0xB] = 1;
+  status_t ex2 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex2 == STATUS_OK);
+  assert(test_chip8.program_counter == 0x202);
+  assert(test_chip8.variable_register[0x1] == 0xFF);
+
+  // release
+  test_chip8.keys[0xB] = 0;
+  ex2 = fetch_exectute(&test_chip8, &test_instruction);
+  assert(ex2 == STATUS_OK);
+  assert(test_chip8.program_counter == 0x204);
+  assert(test_chip8.variable_register[0x1] == 0xB);
 }
 
 static void test_font_char(void) {

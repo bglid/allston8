@@ -7,6 +7,7 @@ typedef enum {
   STATUS_ERR_EMPTY,
   STATUS_ERR_INVALID,
   STATUS_ERR_FULL,
+  STATUS_KEY_PRESSED,
 } status_t;
 
 #endif // SRC_STATUS_H_

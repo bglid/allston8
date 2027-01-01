@@ -50,6 +50,7 @@ status_t init_chip8(chip8_t *chip8, config_t *config) {
   // only need to explicitly set pc
   chip8->program_counter = 0x200;
   chip8->config = *config;
+  chip8->key_pressed = -1;
 
   // setting font
   for (uint8_t i = 0x050; i <= 0x09F; i++) {
@@ -345,11 +346,19 @@ status_t decode(chip8_t *chip8, uint16_t opcode) {
     }; break;
     // get key
     case 0x0A: {
-      for (uint8_t i = 0; i < 16; i++) {
-        if (chip8->keys[i] == 1) {
-          chip8->variable_register[nib_x] = i;
-          return STATUS_OK;
+      // nothing is pressed and awaiting a key
+      if (chip8->key_pressed == -1) {
+        for (uint8_t i = 0; i < 16; i++) {
+          if (chip8->keys[i] == 1) {
+            chip8->key_pressed = i;
+            break;
+          }
         }
+        // key has been released
+      } else if (chip8->keys[chip8->key_pressed] == 0) {
+        chip8->variable_register[nib_x] = chip8->key_pressed;
+        chip8->key_pressed = -1;
+        break;
       }
       // no key pressed, decrement pc
       chip8->program_counter -= 2;

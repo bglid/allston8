@@ -18,6 +18,7 @@ typedef struct {
   uint16_t i_reg;
   uint8_t variable_register[16];
   uint8_t keys[16];
+  int8_t key_pressed;
   config_t config;
   uint8_t delay_timer;
   uint8_t sound_timer;
