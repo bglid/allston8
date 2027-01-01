@@ -10,8 +10,6 @@
 
 Allston8 is a Chip8 emulator written in C, with plans to port it to an STM32U385 MCU. The project is still WIP. Currently, a desktop prototype using SDL3 is available. 
 
-> [!IMPORTANT]
-> For anyone reading this who is using it as a reference, my timer setup needs some reworking. Also, currently I am not tracking the release during the 'get key' `Fx0A` well, and need to fix that. 
 
 - - - 
 ### Project Background

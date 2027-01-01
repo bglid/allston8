@@ -67,12 +67,6 @@ int main(int argc, char *argv[]) {
     timer_accumulator += (start_ticks - last_ticks);
     last_ticks = start_ticks;
 
-    // decrement when the timing threshold of 60hz is passed
-    while (timer_accumulator >= timer_interval) {
-      update_timers(&chip8);
-      timer_accumulator -= timer_interval;
-    }
-
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
       // poll until handled then do next
@@ -94,7 +88,6 @@ int main(int argc, char *argv[]) {
         }
       } break;
       }
-      break;
     }
     // update game state, draw chip8?
     if (fetch(&chip8, &instruction) != STATUS_OK) {
@@ -104,13 +97,19 @@ int main(int argc, char *argv[]) {
       return EXIT_FAILURE;
     }
 
-    // drawing what's in the chip8 display?
-    draw_display(&chip8, pixels);
+    // decrement when the timing threshold of 60hz is passed
+    while (timer_accumulator >= timer_interval) {
+      update_timers(&chip8);
+      timer_accumulator -= timer_interval;
 
-    SDL_UpdateTexture(display.texture, NULL, pixels, 64 * sizeof(uint16_t));
-    SDL_RenderClear(display.renderer);
-    SDL_RenderTexture(display.renderer, display.texture, NULL, NULL);
-    SDL_RenderPresent(display.renderer);
+      // drawing what's in the chip8 display?
+      draw_display(&chip8, pixels);
+
+      SDL_UpdateTexture(display.texture, NULL, pixels, 64 * sizeof(uint16_t));
+      SDL_RenderClear(display.renderer);
+      SDL_RenderTexture(display.renderer, display.texture, NULL, NULL);
+      SDL_RenderPresent(display.renderer);
+    }
 
     uint64_t end_ticks = SDL_GetTicks();
   }
