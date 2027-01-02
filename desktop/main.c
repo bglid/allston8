@@ -14,9 +14,16 @@
 #include <stdlib.h>
 #include <time.h>
 
+status_t display_cleanup(display_t *display) {
+  display_end(display);
+  SDL_Quit();
+  return EXIT_FAILURE;
+}
+
 int main(int argc, char *argv[]) {
   if (argc < 2) {
     fprintf(stderr, "must pass in path to rom.ch8\n");
+    return EXIT_FAILURE;
   }
 
   printf("Loading rom: %s \n", argv[1]);
@@ -32,9 +39,7 @@ int main(int argc, char *argv[]) {
   display_t display = {0};
   if (!display_init(&display)) {
     SDL_Log("display failed! -> %s\n", SDL_GetError());
-    display_end(&display);
-    SDL_Quit();
-    return EXIT_FAILURE;
+    return display_cleanup(&display);
   }
 
   // init chip8
@@ -48,23 +53,29 @@ int main(int argc, char *argv[]) {
   uint16_t instruction;
   uint16_t pixels[2048];
   if (init_chip8(&chip8, &config) != STATUS_OK) {
-    return EXIT_FAILURE;
+    return display_cleanup(&display);
   }
 
   if (load_rom(&chip8, argv[1]) != STATUS_OK) {
-    return EXIT_FAILURE;
+    return display_cleanup(&display);
   }
 
-  // TODO: REFACTOR some of this lol
+  // TODO: REFACTOR some of this.
   // chip8 :0
-  const uint32_t timer_interval = 1000 / 60;
-  uint32_t timer_accumulator = 0;
-  uint64_t last_ticks = SDL_GetTicks();
-  bool chip8_running = true;
-  while (chip8_running) {
+  const uint64_t timer_interval = 1000000000ULL / 60;
+  uint64_t timer_accumulator = 0;
 
-    uint64_t start_ticks = SDL_GetTicks();
+  // TODO: Make this configurable
+  const uint64_t cpu_interval = 1000000000ULL / 1000;
+  uint64_t cpu_accumulator = 0;
+
+  uint64_t last_ticks = SDL_GetTicksNS();
+  bool chip8_running = true;
+  bool redraw = timer_accumulator >= timer_interval;
+  while (chip8_running) {
+    uint64_t start_ticks = SDL_GetTicksNS();
     timer_accumulator += (start_ticks - last_ticks);
+    cpu_accumulator += (start_ticks - last_ticks);
     last_ticks = start_ticks;
 
     SDL_Event event;
@@ -72,9 +83,10 @@ int main(int argc, char *argv[]) {
       // poll until handled then do next
       switch (event.type) {
       case SDL_EVENT_QUIT:
-        chip8_running = false;
         printf("Turning off allston8...\n");
-        break;
+        display_end(&display);
+        SDL_Quit();
+        return EXIT_SUCCESS;
       case SDL_EVENT_KEY_DOWN: {
         uint8_t key = map_key(event.key.scancode);
         if (handle_keyboard_input(&chip8, key, true) != STATUS_OK) {
@@ -89,33 +101,34 @@ int main(int argc, char *argv[]) {
       } break;
       }
     }
-    // update game state, draw chip8?
-    if (fetch(&chip8, &instruction) != STATUS_OK) {
-      return EXIT_FAILURE;
-    }
-    if (decode(&chip8, instruction) != STATUS_OK) {
-      return EXIT_FAILURE;
+    while (cpu_accumulator >= cpu_interval) {
+      // update game state at a rate of 700 Hz
+      if (fetch(&chip8, &instruction) != STATUS_OK) {
+        return display_cleanup(&display);
+      }
+      if (decode(&chip8, instruction) != STATUS_OK) {
+        return display_cleanup(&display);
+      }
+      cpu_accumulator -= cpu_interval;
     }
 
+    redraw = timer_accumulator >= timer_interval;
     // decrement when the timing threshold of 60hz is passed
     while (timer_accumulator >= timer_interval) {
       update_timers(&chip8);
       timer_accumulator -= timer_interval;
+    }
 
-      // drawing what's in the chip8 display?
+    // drawing what's in the chip8 display if redraw
+    if (redraw) {
       draw_display(&chip8, pixels);
-
       SDL_UpdateTexture(display.texture, NULL, pixels, 64 * sizeof(uint16_t));
       SDL_RenderClear(display.renderer);
       SDL_RenderTexture(display.renderer, display.texture, NULL, NULL);
       SDL_RenderPresent(display.renderer);
     }
-
-    uint64_t end_ticks = SDL_GetTicks();
   }
 
-  // death to screen!
-  display_end(&display);
-  SDL_Quit();
+  display_cleanup(&display);
   return EXIT_SUCCESS;
 }

@@ -276,7 +276,7 @@ status_t decode(chip8_t *chip8, uint16_t opcode) {
         break;
       }
       // mem bounds check
-      if (row + chip8->i_reg >= sizeof(chip8->memory)) {
+      if (nib_n + chip8->i_reg >= sizeof(chip8->memory)) {
         return STATUS_ERR_INVALID;
       }
       // gets nth bye of sprite data at mem addr i_reg
@@ -372,6 +372,10 @@ status_t decode(chip8_t *chip8, uint16_t opcode) {
 
     // binary decimal conversion
     case 0x33: {
+      // OOB check
+      if (2 + chip8->i_reg >= sizeof(chip8->memory)) {
+        return STATUS_ERR_INVALID;
+      }
       uint8_t byte = chip8->variable_register[nib_x];
       chip8->memory[chip8->i_reg] = (byte / 100) % 10;
       chip8->memory[chip8->i_reg + 1] = (byte / 10) % 10;
@@ -380,11 +384,19 @@ status_t decode(chip8_t *chip8, uint16_t opcode) {
       // store and load memory
       // NOTE: consider configuring these for old games
     case 0x55: {
+      // OOB check
+      if (nib_x + chip8->i_reg >= sizeof(chip8->memory)) {
+        return STATUS_ERR_INVALID;
+      }
       for (uint8_t i = 0; i <= nib_x; i++) {
         chip8->memory[chip8->i_reg + i] = chip8->variable_register[i];
       }
     } break;
     case 0x65: {
+      // OOB check
+      if (nib_x + chip8->i_reg >= sizeof(chip8->memory)) {
+        return STATUS_ERR_INVALID;
+      }
       for (uint8_t i = 0; i <= nib_x; i++) {
         chip8->variable_register[i] = chip8->memory[chip8->i_reg + i];
       }

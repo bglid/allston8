@@ -21,9 +21,6 @@ bool display_init(display_t *display) {
       SDL_CreateTexture(display->renderer, SDL_PIXELFORMAT_RGB565,
                         SDL_TEXTUREACCESS_STREAMING, 64, 32);
   if (!display->texture) {
-    SDL_DestroyRenderer(display->renderer);
-    SDL_DestroyWindow(display->window);
-    SDL_Quit();
     return false;
   }
 
